@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select"
 import { getUserSession } from "@/lib/auth"
-import { Plus, Trash2, ChevronDown, ChevronRight } from "lucide-react"
+import { Plus, Trash2, ChevronDown, ChevronRight, Search } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Checkbox } from "@/components/ui/checkbox"
 import { FilterSidebar } from "@/components/filter-sidebar"
@@ -170,7 +170,7 @@ export default function SeguimientosPage() {
   const [filterDecision, setFilterDecision] = useState<string>("all")
   const [filterMes, setFilterMes] = useState<string>("all")
   const [filterAnio, setFilterAnio] = useState<string>("all")
-  const [showNewSeguimiento, setShowNewSeguimiento] = useState(false)
+  const [searchQuery, setSearchQuery] = useState("")
   const [collapsedMonths, setCollapsedMonths] = useState<Set<string>>(new Set())
 
   // New seguimiento form states
@@ -214,11 +214,11 @@ export default function SeguimientosPage() {
     return []
   }
 
-  // Get unique years from seguimientos
+  // Get years: current year and 4 previous years
   const availableYears = useMemo(() => {
-    const years = new Set(seguimientos.map((s) => s.fecha.split("-")[0]))
-    return Array.from(years).sort((a, b) => Number(b) - Number(a))
-  }, [seguimientos])
+    const currentYear = new Date().getFullYear()
+    return Array.from({ length: 5 }, (_, i) => String(currentYear - i))
+  }, [])
 
   const clearAllFilters = () => {
     setFilterLider("all")
@@ -226,6 +226,7 @@ export default function SeguimientosPage() {
     setFilterDecision("all")
     setFilterMes("all")
     setFilterAnio("all")
+    setSearchQuery("")
   }
 
   const activeFilterCount = [
@@ -234,10 +235,19 @@ export default function SeguimientosPage() {
     filterAnio !== "all",
     filterLider !== "all",
     filterLiderSubred !== "all",
+    searchQuery !== "",
   ].filter(Boolean).length
 
   // Filter seguimientos
   let filteredSeguimientos = seguimientos
+
+  // Apply search filter
+  if (searchQuery.trim()) {
+    const query = searchQuery.toLowerCase()
+    filteredSeguimientos = filteredSeguimientos.filter((s) =>
+      s.nombre.toLowerCase().includes(query)
+    )
+  }
 
   // Apply decision filter for all roles
   if (filterDecision !== "all") {
@@ -635,6 +645,17 @@ export default function SeguimientosPage() {
             </Dialog>
           )}
         </div>
+      </div>
+
+      {/* Search Bar */}
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+        <Input
+          placeholder="Buscar por nombre..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          className="pl-10 bg-background border-border"
+        />
       </div>
 
       <Card className="border-border">
